@@ -1,0 +1,91 @@
+// Типы для задачи
+export interface Task {
+  id: string;
+  title: string;
+  description?: string;
+  status: 'Backlog' | 'Todo' | 'In Progress' | 'Done' | 'Canceled';
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Параметры создания задачи
+export interface CreateTaskParams {
+  title: string;
+  description?: string;
+  status: 'Backlog' | 'Todo' | 'In Progress' | 'Done' | 'Canceled';
+}
+
+// Параметры обновления задачи
+export interface UpdateTaskParams {
+  title?: string;
+  description?: string;
+  status?: 'Backlog' | 'Todo' | 'In Progress' | 'Done' | 'Canceled';
+}
+
+// API клиент для работы с задачами
+class TaskAPIClient {
+  private baseUrl: string;
+
+  constructor(baseUrl: string = 'http://localhost:8000') {
+    this.baseUrl = baseUrl;
+  }
+
+  // Получить все задачи
+  async getTasks(): Promise<Task[]> {
+    const response = await fetch(`${this.baseUrl}/api/v1/tasks`);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    return response.json();
+  }
+
+  // Создать новую задачу
+  async createTask(params: CreateTaskParams): Promise<Task> {
+    const response = await fetch(`${this.baseUrl}/api/v1/tasks`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(params),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    return response.json();
+  }
+
+  // Обновить задачу
+  async updateTask(id: string, params: UpdateTaskParams): Promise<Task> {
+    const response = await fetch(`${this.baseUrl}/api/v1/tasks/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(params),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    return response.json();
+  }
+
+  // Удалить задачу
+  async deleteTask(id: string): Promise<void> {
+    const response = await fetch(`${this.baseUrl}/api/v1/tasks/${id}`, {
+      method: 'DELETE',
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+  }
+}
+
+// Экспортируем экземпляр API клиента
+export const apiClient = new TaskAPIClient();
