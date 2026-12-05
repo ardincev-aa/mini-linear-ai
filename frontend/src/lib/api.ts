@@ -3,7 +3,7 @@ export interface Task {
   id: string;
   title: string;
   description?: string;
-  status: 'Backlog' | 'Todo' | 'In Progress' | 'Done' | 'Canceled';
+  status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
   createdAt: string;
   updatedAt: string;
 }
@@ -12,14 +12,14 @@ export interface Task {
 export interface CreateTaskParams {
   title: string;
   description?: string;
-  status: 'Backlog' | 'Todo' | 'In Progress' | 'Done' | 'Canceled';
+  status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
 }
 
 // Параметры обновления задачи
 export interface UpdateTaskParams {
   title?: string;
   description?: string;
-  status?: 'Backlog' | 'Todo' | 'In Progress' | 'Done' | 'Canceled';
+  status?: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
 }
 
 // API клиент для работы с задачами

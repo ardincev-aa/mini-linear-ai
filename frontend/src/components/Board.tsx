@@ -3,8 +3,8 @@ import { useTasks } from '../hooks/useTasks';
 import { TaskCard } from './TaskCard';
 import { Task } from '../lib/api';
 
-// Статусы задач
-const STATUSES = ['Backlog', 'Todo', 'In Progress', 'Done', 'Canceled'] as const;
+// Статусы задач (в нижнем регистре, как в бэкенде)
+const STATUSES = ['backlog', 'todo', 'in_progress', 'done', 'canceled'] as const;
 
 export const Board: React.FC = () => {
   const { data: tasks, isLoading, isError } = useTasks();
@@ -33,7 +33,7 @@ export const Board: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         {STATUSES.map(status => (
           <div key={status} className="bg-gray-800 rounded-lg p-4 min-h-[500px]">
-            <h3 className="font-medium mb-4 text-center">{status}</h3>
+            <h3 className="font-medium mb-4 text-center capitalize">{status.replace('_', ' ')}</h3>
             <div className="space-y-3">
               {tasksByStatus[status]?.map(task => (
                 <TaskCard key={task.id} task={task} />
