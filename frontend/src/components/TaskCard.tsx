@@ -14,7 +14,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
       )}
       <div className="flex justify-between items-center text-xs text-gray-400">
         <span>{task.status}</span>
-        <span>{new Date(task.createdAt).toLocaleDateString()}</span>
+        <span>{new Date(task.created_at).toLocaleDateString()}</span>
       </div>
     </div>
   );

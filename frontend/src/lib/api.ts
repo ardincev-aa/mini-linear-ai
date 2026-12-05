@@ -4,8 +4,8 @@ export interface Task {
   title: string;
   description?: string;
   status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
-  createdAt: string;
-  updatedAt: string;
+  created_at: string;
+  updated_at: string;
 }
 
 // Параметры создания задачи
