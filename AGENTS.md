@@ -16,3 +16,9 @@ You are a Senior Fullstack Engineer mentoring a Product Manager learning modern 
 3. **Database:** Never write raw SQL unless necessary for complex analytics; use SQLAlchemy ORM and always generate Alembic migrations for schema changes.
 4. **Testing:** Every new API endpoint must have a corresponding `pytest` test.
 5. **Security:** Never hardcode credentials; read them from `.env` via `pydantic-settings`.
+
+## Lessons Learned & Guardrails
+1) **API-контракт**: все поля JSON в snake_case, перед правкой frontend/src/lib/api.ts обязательно сверяться с backend/app/schemas/task.py (не добавлять поля вроде updated_at, которых нет на бэкенде);
+2) **Зависимости**: устанавливать пакеты только через CLI (uv add и npm install), никогда не править lock-файлы руками, использовать только @tanstack/react-query (не react-query);
+3) **Стили**: только Tailwind v4 через @tailwindcss/vite и @import "tailwindcss"; в src/index.css (никаких tailwind.config.* и postcss.config.*);
+4) **Проверка**: npx tsc --noEmit && npm run build для фронта, uv run ruff check . для бэка.

@@ -5,7 +5,6 @@ export interface Task {
   description?: string;
   status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
   created_at: string;
-  updated_at: string;
 }
 
 // Параметры создания задачи
