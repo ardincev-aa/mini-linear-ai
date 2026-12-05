@@ -1,0 +1,29 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.core.config import get_settings
+from app.db.session import engine
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Application lifespan: release the DB engine on shutdown."""
+    yield
+    await engine.dispose()
+
+
+settings = get_settings()
+
+app = FastAPI(
+    title=settings.app_name,
+    debug=settings.debug,
+    lifespan=lifespan,
+)
+
+
+@app.get("/health", tags=["meta"])
+async def health_check() -> dict[str, str]:
+    """Liveness probe."""
+    return {"status": "ok"}
