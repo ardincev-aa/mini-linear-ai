@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.v1.tasks import router as tasks_router
 from app.core.config import get_settings
 from app.db.session import engine
 
@@ -21,6 +22,8 @@ app = FastAPI(
     debug=settings.debug,
     lifespan=lifespan,
 )
+
+app.include_router(tasks_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["meta"])

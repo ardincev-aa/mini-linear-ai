@@ -25,3 +25,11 @@ class TaskRead(TaskBase):
 
     id: uuid.UUID
     created_at: datetime
+
+
+class TaskUpdate(BaseModel):
+    """Payload for partially updating a task (every field is optional)."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = None
+    status: TaskStatus | None = None
