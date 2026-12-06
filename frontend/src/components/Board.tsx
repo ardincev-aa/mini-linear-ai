@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTasks } from '../hooks/useTasks';
 import { TaskCard } from './TaskCard';
+import { TaskForm } from './TaskForm';
 import { Task } from '../lib/api';
 
 // Статусы задач (в нижнем регистре, как в бэкенде)
@@ -29,6 +30,8 @@ export const Board: React.FC = () => {
   return (
     <div className="container mx-auto px-4 py-8">
       <h2 className="text-xl font-semibold mb-6">Канбан-доска</h2>
+      
+      <TaskForm />
       
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         {STATUSES.map(status => (
