@@ -33,3 +33,10 @@ class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     status: TaskStatus | None = None
+
+
+class EpicDecomposeRequest(BaseModel):
+    """Payload for AI-driven decomposition of an epic into subtasks."""
+
+    title: str = Field(min_length=1, max_length=255)
+    description: str | None = None

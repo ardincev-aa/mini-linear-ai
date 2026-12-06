@@ -8,9 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
 from app.models.task import TaskStatus
 from app.repositories.task_repository import TaskRepository
-from app.schemas.task import TaskCreate, TaskRead, TaskUpdate
+from app.schemas.task import EpicDecomposeRequest, TaskCreate, TaskRead, TaskUpdate
+from app.services.ai_decomposer import AIDecomposerService
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
+
+
+def get_ai_decomposer() -> AIDecomposerService:
+    """FastAPI dependency providing the AI decomposer service (overridable in tests)."""
+    return AIDecomposerService()
 
 
 @router.post(
@@ -27,6 +33,29 @@ async def create_task(
     repository = TaskRepository(session)
     task = await repository.create(payload)
     return TaskRead.model_validate(task)
+
+
+@router.post(
+    "/decompose",
+    response_model=list[TaskRead],
+    status_code=status.HTTP_201_CREATED,
+    summary="Decompose an epic into AI-generated subtasks",
+)
+async def decompose_epic(
+    payload: EpicDecomposeRequest,
+    session: AsyncSession = Depends(get_session),
+    service: AIDecomposerService = Depends(get_ai_decomposer),
+) -> list[TaskRead]:
+    """Break the epic into atomic subtasks with the LLM and save them as ``todo`` tasks."""
+    repository = TaskRepository(session)
+    subtasks = await service.decompose(title=payload.title, description=payload.description)
+    created = await repository.create_many(
+        [
+            TaskCreate(title=subtask.title, description=subtask.description, status=TaskStatus.TODO)
+            for subtask in subtasks
+        ]
+    )
+    return [TaskRead.model_validate(task) for task in created]
 
 
 @router.get(

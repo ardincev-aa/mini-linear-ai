@@ -33,6 +33,22 @@ class TaskRepository:
         await self._session.refresh(task)
         return task
 
+    async def create_many(self, data: list[TaskCreate]) -> list[Task]:
+        """Insert several tasks in a single transaction (all-or-nothing)."""
+        tasks = [
+            Task(
+                title=item.title,
+                description=item.description,
+                status=item.status,
+            )
+            for item in data
+        ]
+        self._session.add_all(tasks)
+        await self._session.commit()
+        for task in tasks:
+            await self._session.refresh(task)
+        return tasks
+
     async def get_by_id(self, task_id: uuid.UUID) -> Task | None:
         """Return the task with the given primary key, or ``None``."""
         return await self._session.get(Task, task_id)
