@@ -27,12 +27,17 @@ export interface DecomposeEpicParams {
   description?: string;
 }
 
+// Базовый URL берётся из окружения сборки Vite.
+// Пустая строка "" в VITE_API_BASE_URL означает относительные пути /api/v1/...
+// (запросы идут на тот же origin и проксируются nginx-ом в docker compose).
+const DEFAULT_BASE_URL = 'http://localhost:8000';
+
 // API клиент для работы с задачами
 class TaskAPIClient {
   private baseUrl: string;
 
-  constructor(baseUrl: string = 'http://localhost:8000') {
-    this.baseUrl = baseUrl;
+  constructor(baseUrl?: string) {
+    this.baseUrl = (baseUrl ?? import.meta.env.VITE_API_BASE_URL ?? DEFAULT_BASE_URL).trim();
   }
 
   // Получить все задачи
