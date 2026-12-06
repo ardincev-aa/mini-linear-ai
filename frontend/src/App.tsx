@@ -1,4 +1,5 @@
 import { Board } from "./components/Board";
+import { AiDecomposeForm } from "./components/AiDecomposeForm";
 
 function App() {
   return (
@@ -9,6 +10,9 @@ function App() {
         </div>
       </header>
       <main>
+        <div className="container mx-auto px-4 pt-6">
+          <AiDecomposeForm />
+        </div>
         <Board />
       </main>
     </div>
