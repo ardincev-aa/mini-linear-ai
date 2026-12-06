@@ -5,9 +5,10 @@ import { useDraggable } from '@dnd-kit/core';
 
 interface TaskCardProps {
   task: Task;
+  onEdit?: (task: Task) => void;
 }
 
-export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
+export const TaskCard: React.FC<TaskCardProps> = ({ task, onEdit }) => {
   const deleteTaskMutation = useDeleteTask();
 
   const handleDelete = async () => {
@@ -30,7 +31,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
       style={{ transform: `translate3d(${transform?.x ?? 0}px, ${transform?.y ?? 0}px, 0)` }}
       {...listeners}
       {...attributes}
-      className="bg-gray-700 rounded-lg p-4 shadow hover:shadow-md transition-shadow duration-200 relative"
+      onClick={() => onEdit?.(task)}
+      className="bg-gray-700 rounded-lg p-4 shadow hover:shadow-md transition-shadow duration-200 relative cursor-pointer"
     >
       <button
         // Останавливаем всплытие pointerdown до listeners dnd-kit на родительском div,
