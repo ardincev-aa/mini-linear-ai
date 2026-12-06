@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTasks } from '../hooks/useTasks';
 import { TaskCard } from './TaskCard';
 import { TaskForm } from './TaskForm';
+import { EditTaskModal } from './EditTaskModal';
 import { Task } from '../lib/api';
 import {
   DndContext,
@@ -22,9 +23,10 @@ const STATUSES = ['backlog', 'todo', 'in_progress', 'done', 'canceled'] as const
 interface ColumnProps {
   status: string;
   tasks: Task[];
+  onEdit?: (task: Task) => void;
 }
 
-const Column: React.FC<ColumnProps> = ({ status, tasks }) => {
+const Column: React.FC<ColumnProps> = ({ status, tasks, onEdit }) => {
   const { setNodeRef, isOver } = useDroppable({
     id: status
   });
@@ -39,7 +41,7 @@ const Column: React.FC<ColumnProps> = ({ status, tasks }) => {
       <h3 className="font-medium mb-4 text-center capitalize">{status.replace('_', ' ')}</h3>
       <div className="space-y-3">
         {tasks.map(task => (
-          <TaskCard key={task.id} task={task} />
+          <TaskCard key={task.id} task={task} onEdit={onEdit} />
         ))}
       </div>
     </div>
@@ -50,6 +52,17 @@ export const Board: React.FC = () => {
   // Все хуки вызываются строго до любых условных return (правила хуков React)
   const { data: tasks, isLoading, isError } = useTasks();
   const updateTaskMutation = useUpdateTask();
+
+  // Задача, открытая в модалке редактирования; null — модалка закрыта
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+
+  const openEditModal = (task: Task) => {
+    setEditingTask(task);
+  };
+
+  const closeEditModal = () => {
+    setEditingTask(null);
+  };
 
   // Сенсоры для dnd-kit — вынесены из JSX в переменную наверху компонента.
   // activationConstraint { distance: 5 }: перетаскивание стартует только после
@@ -111,10 +124,15 @@ export const Board: React.FC = () => {
       >
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           {STATUSES.map(status => (
-            <Column key={status} status={status} tasks={tasksByStatus[status] || []} />
+            <Column key={status} status={status} tasks={tasksByStatus[status] || []} onEdit={openEditModal} />
           ))}
         </div>
       </DndContext>
+
+      {/* Модалка вне DndContext, чтобы оверлей не мешал drag-сенсорам */}
+      {editingTask && (
+        <EditTaskModal task={editingTask} onClose={closeEditModal} />
+      )}
     </div>
   );
 };
