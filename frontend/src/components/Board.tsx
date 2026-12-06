@@ -51,9 +51,11 @@ export const Board: React.FC = () => {
   const { data: tasks, isLoading, isError } = useTasks();
   const updateTaskMutation = useUpdateTask();
 
-  // Сенсоры для dnd-kit — вынесены из JSX в переменную наверху компонента
+  // Сенсоры для dnd-kit — вынесены из JSX в переменную наверху компонента.
+  // activationConstraint { distance: 5 }: перетаскивание стартует только после
+  // смещения курсора более чем на 5px, обычный клик больше не перехватывается сенсором
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor)
   );
 

@@ -33,7 +33,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
       className="bg-gray-700 rounded-lg p-4 shadow hover:shadow-md transition-shadow duration-200 relative"
     >
       <button
-        onClick={handleDelete}
+        // Останавливаем всплытие pointerdown до listeners dnd-kit на родительском div,
+        // иначе нажатие на корзину перехватывается как попытка начать перетаскивание
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          handleDelete();
+        }}
         className="absolute top-2 right-2 text-gray-400 hover:text-red-500 transition-colors duration-200"
         aria-label="Удалить задачу"
       >
