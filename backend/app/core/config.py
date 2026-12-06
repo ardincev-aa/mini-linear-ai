@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     app_name: str = "mini-linear-api"
     debug: bool = False
     database_url: str = "postgresql+asyncpg://app_user:app_password@localhost:5432/mini_linear"
+    # Local OpenAI-compatible LLM endpoint (e.g. LM Studio)
+    llm_base_url: str = "http://localhost:1234/v1"
+    llm_model_name: str = "qwen4-35b-a3b"
+    llm_api_key: str = "lm-studio"
 
 
 @lru_cache

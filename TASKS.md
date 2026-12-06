@@ -1,3 +1,8 @@
-# Чек-лист фронтенда (финальный шаг)
+# Чек-лист: ИИ-декомпозиция задач (AI Task Decomposition)
 
-- [ ] **Шаг 6:** Добавить перетаскивание карточек между колонками (`@dnd-kit/core`) в `Board.tsx` и `TaskCard.tsx` с оптимистичным обновлением статуса через `useUpdateTask` (`PATCH /api/v1/tasks/{id}`) -> проверка `cd frontend && npm run build`
+- [ ] **Шаг 1:** Добавить LLM-настройки (`llm_base_url=http://localhost:1234/v1`, `llm_model_name`, `llm_api_key="lm-studio"`) в pydantic-settings (`backend/app/core/config.py`, `backend/.env.example`) -> проверка: `uv run ruff check app/core && uv run pytest -q tests/test_smoke.py`
+- [ ] **Шаг 2:** Добавить зависимость (`uv add openai`) и сервис декомпозиции на `AsyncOpenAI` со Structured Outputs (Pydantic-модель ответа: 3–5 атомарных подзадач) — `backend/pyproject.toml`, новый `backend/app/services/__init__.py` + `app/services/ai_decomposer.py` -> проверка: `uv run ruff check app/services`
+- [ ] **Шаг 3:** Добавить эндпоинт `POST /api/v1/tasks/decompose`: запрос (title/description эпика), вызов сервиса, массовое сохранение подзадач со статусом `todo`, ответ `list[TaskRead]` — `backend/app/schemas/task.py`, `backend/app/api/v1/tasks.py` -> проверка: `uv run ruff check .`
+- [ ] **Шаг 4:** Unit-тест эндпоинта с моком `AsyncOpenAI` (переопределение сервиса через dependency overrides / monkeypatch, фикстура `db_client`) — новый `backend/tests/test_task_decomposition.py` -> проверка: `uv run pytest -q tests/`
+- [ ] **Шаг 5:** Контракт и хук фронтенда: метод `decomposeEpic()` в API-клиенте + мутация с инвалидацией кэша `['tasks']` — `frontend/src/lib/api.ts`, `frontend/src/hooks/useTasks.ts` -> проверка: `cd frontend && npx tsc --noEmit && npm run build`
+- [ ] **Шаг 6:** UI «Разбить эпик с помощью ИИ» над доской (форма title/description, обработка loading/error) — новый `frontend/src/components/AiDecomposeForm.tsx`, интеграция в `frontend/src/App.tsx` -> проверка: сборка + визуальная проверка в браузере
