@@ -14,10 +14,11 @@ export interface CreateTaskParams {
   status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
 }
 
-// Параметры обновления задачи
+// Параметры обновления задачи (контракт: backend/app/schemas/task.py -> TaskUpdate, все поля опциональны)
 export interface UpdateTaskParams {
   title?: string;
-  description?: string;
+  // Явный null очищает описание: репозиторий применяет model_dump(exclude_unset=True)
+  description?: string | null;
   status?: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
 }
 
