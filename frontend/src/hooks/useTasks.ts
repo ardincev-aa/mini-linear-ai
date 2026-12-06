@@ -1,5 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient, Task, CreateTaskParams, UpdateTaskParams } from '../lib/api';
+import {
+  apiClient,
+  Task,
+  CreateTaskParams,
+  UpdateTaskParams,
+  DecomposeEpicParams,
+} from '../lib/api';
 
 // Получить все задачи
 export const useTasks = () => {
@@ -42,6 +48,23 @@ export const useUpdateTask = () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       // Также можно инвалидировать конкретную задачу по ID
       queryClient.invalidateQueries({ queryKey: ['task', id] });
+    },
+  });
+};
+
+// Декомпозировать эпик на подзадачи с помощью ИИ
+export const useDecomposeEpic = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation<Task[], Error, DecomposeEpicParams>({
+    mutationFn: async (params) => {
+      // Бэкенд создаёт подзадачи со статусом todo и возвращает их список
+      const tasks = await apiClient.decomposeEpic(params);
+      return tasks;
+    },
+    onSuccess: () => {
+      // Инвалидируем кэш задач, чтобы доска показала новые подзадачи
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
   });
 };

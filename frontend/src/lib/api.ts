@@ -21,6 +21,12 @@ export interface UpdateTaskParams {
   status?: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
 }
 
+// Параметры ИИ-декомпозиции эпика (контракт: backend/app/schemas/task.py -> EpicDecomposeRequest)
+export interface DecomposeEpicParams {
+  title: string;
+  description?: string;
+}
+
 // API клиент для работы с задачами
 class TaskAPIClient {
   private baseUrl: string;
@@ -71,6 +77,23 @@ class TaskAPIClient {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
     
+    return response.json();
+  }
+
+  // Декомпозировать эпик на подзадачи с помощью ИИ (POST /api/v1/tasks/decompose)
+  async decomposeEpic(params: DecomposeEpicParams): Promise<Task[]> {
+    const response = await fetch(`${this.baseUrl}/api/v1/tasks/decompose`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(params),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
     return response.json();
   }
 
