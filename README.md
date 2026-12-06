@@ -5,44 +5,46 @@
 Проект состоит из следующих компонентов:
 
 - **PostgreSQL 17** в Docker контейнере на порту 5432
-- **FastAPI backend** на порту 8000 с асинхронной работой
-- **React 19 + Vite frontend** на порту 5173 
-- **LM Studio** на порту 1234 (для работы с LLM)
+- **FastAPI backend** в Docker контейнере на порту 8000 с асинхронной работой
+- **React 19 + Vite frontend**, собранный статикой и отдаваемый nginx в Docker контейнере на порту 3000
+- **LM Studio** на хост-машине, порт 1234 (для работы с LLM)
 
 Взаимодействие:
-- Frontend взаимодействует с backend через REST API
-- Backend подключается к PostgreSQL через SQLAlchemy ORM
-- Все компоненты работают в изолированных контейнерах Docker
+- Frontend обращается к backend через REST API; запросы `/api/` проксируются nginx на `http://backend:8000`
+- Backend подключается к PostgreSQL через SQLAlchemy ORM (миграции применяются автоматически при старте контейнера)
+- Все компоненты приложения работают в изолированных контейнерах Docker
 
-## Запуск проекта (пошагово по 3 терминалам)
+## Запуск проекта (единой командой)
 
-### 1. Поднятие базы данных и миграций
+Из корня репозитория запустите:
+
 ```bash
-# Запустить PostgreSQL в Docker
-docker compose up -d
-
-# Применить миграции к БД
-cd backend
-uv run alembic upgrade head
+docker compose up --build
 ```
 
-### 2. Запуск бэкенда
-```bash
-# В директории backend
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+Команда соберёт образы и поднимет все три сервиса одной командой. Адреса после запуска:
 
-# Доступ к Swagger UI:
-# http://localhost:8000/docs
-```
+| Сервис | Куда обращаться |
+|---|---|
+| Frontend (nginx + собранное React-приложение) | http://localhost:3000 |
+| Backend (FastAPI), Swagger UI | http://localhost:8000/docs |
+| PostgreSQL 17 | localhost:5432 (`app_user` / `app_password`, БД `mini_linear`) |
 
-### 3. Запуск фронтенда
-```bash
-# В директории frontend
-npm run dev
+### Заметка про LM Studio
 
-# Приложение будет доступно по адресу:
-# http://localhost:5173
-```
+LLM работает через **LM Studio, запущенный на хост-машине** (порт `1234`).
+Перед использованием AI-функций убедитесь, что:
+
+- в LM Studio загружена модель и включён локальный сервер на порту 1234;
+- backend обращается к нему по адресу `http://host.docker.internal:1234/v1` — он уже прописан в `docker-compose.yml`, а доступ из контейнера к хосту обеспечивается `extra_hosts`.
+
+### Разработка без Docker (опционально)
+
+Для горячей перезагрузки можно запускать сервисы локально, как раньше:
+- backend: `cd backend && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload`
+- frontend: `cd frontend && npm run dev` (Vite на http://localhost:5173)
+
+При этом контейнеры `docker compose up` поднимать не нужно, а БД можно поднять отдельно через `docker compose up -d db`.
 
 ## Остановка и сброс
 
