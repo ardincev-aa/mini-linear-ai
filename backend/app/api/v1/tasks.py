@@ -3,6 +3,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from openai import OpenAIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -57,9 +58,25 @@ async def decompose_epic(
     The LLM also assigns each subtask a priority (``low``/``medium``/``high``/
     ``urgent``), which is persisted as-is; ``status`` stays ``todo`` because the
     generated work has not been scheduled yet.
+
+    Error handling: when the LLM endpoint is unreachable or errors out, an
+    ``openai.OpenAIError`` surfaces as **503** (service unavailable); if the LLM
+    answers but violates the Structured Outputs contract, a ``ValueError`` from
+    the service becomes **502** (bad gateway).
     """
     repository = TaskRepository(session)
-    subtasks = await service.decompose(title=payload.title, description=payload.description)
+    try:
+        subtasks = await service.decompose(title=payload.title, description=payload.description)
+    except OpenAIError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="LLM недоступен: проверьте, что LM Studio запущен, и повторите попытку",
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="LLM вернул некорректную декомпозицию, попробуйте переформулировать эпик",
+        ) from exc
     created = await repository.create_many(
         [
             TaskCreate(

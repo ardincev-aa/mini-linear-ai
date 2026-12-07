@@ -7,7 +7,7 @@ from typing import cast
 
 import pytest
 from httpx import AsyncClient
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, OpenAIError
 from pydantic import BaseModel, ValidationError
 
 from app.api.v1.tasks import get_ai_decomposer
@@ -18,6 +18,16 @@ from app.services.ai_decomposer import (
     Subtask,
     SubtasksResponse,
 )
+
+
+class _FailingDecomposer(AIDecomposerService):
+    """Service double whose ``decompose`` always raises the given error."""
+
+    def __init__(self, failure: Exception) -> None:
+        self._failure = failure
+
+    async def decompose(self, title: str, description: str | None) -> list[Subtask]:
+        raise self._failure
 
 
 class _FakeChatCompletions:
@@ -162,6 +172,34 @@ async def test_decompose_requires_title(db_client: AsyncClient) -> None:
         response = await db_client.post("/api/v1/tasks/decompose", json={})
 
     assert response.status_code == 422
+    assert (await db_client.get("/api/v1/tasks")).json() == []
+
+
+async def test_decompose_returns_503_when_llm_unreachable(db_client: AsyncClient) -> None:
+    """An OpenAI SDK error (LM Studio down / connection refused) must become 503."""
+    with _override_decomposer(_FailingDecomposer(OpenAIError("connection refused"))):
+        response = await db_client.post(
+            "/api/v1/tasks/decompose",
+            json={"title": "Ship kanban board"},
+        )
+
+    assert response.status_code == 503
+    assert "LLM недоступен" in response.json()["detail"]
+    # No subtasks were created despite the failed decomposition.
+    assert (await db_client.get("/api/v1/tasks")).json() == []
+
+
+async def test_decompose_returns_502_when_llm_breaks_contract(db_client: AsyncClient) -> None:
+    """A ValueError from the service (invalid structured output) must become 502."""
+    failure = _FailingDecomposer(ValueError("LLM did not return a valid decomposition"))
+    with _override_decomposer(failure):
+        response = await db_client.post(
+            "/api/v1/tasks/decompose",
+            json={"title": "Ship kanban board"},
+        )
+
+    assert response.status_code == 502
+    # The endpoint failed cleanly and the transaction left nothing behind.
     assert (await db_client.get("/api/v1/tasks")).json() == []
 
 
