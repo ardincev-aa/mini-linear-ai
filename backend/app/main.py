@@ -24,10 +24,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Настройка CORS для разрешения запросов с фронтенда
+# CORS: разрешённые источники берутся из настроек (settings.cors_origins)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # Разрешаем запросы с фронтенда
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],  # Разрешаем все HTTP методы
     allow_headers=["*"],  # Разрешаем все заголовки

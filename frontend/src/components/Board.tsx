@@ -3,7 +3,7 @@ import { useTasks } from '../hooks/useTasks';
 import { TaskCard } from './TaskCard';
 import { TaskForm } from './TaskForm';
 import { EditTaskModal } from './EditTaskModal';
-import { Task, TaskPriority } from '../lib/api';
+import { Task, TaskPriority, TaskStatus, TASK_STATUSES, isTaskStatus } from '../lib/api';
 import {
   DndContext,
   DragEndEvent,
@@ -15,9 +15,6 @@ import {
   useDroppable
 } from '@dnd-kit/core';
 import { useUpdateTask } from '../hooks/useTasks';
-
-// Статусы задач (в нижнем регистре, как в бэкенде)
-const STATUSES = ['backlog', 'todo', 'in_progress', 'done', 'canceled'] as const;
 
 // Быстрые фильтры по приоритету: null — «Все» (фильтр выключен).
 // Фильтрация клиентская — по уже загруженному списку, без refetch.
@@ -31,7 +28,7 @@ const PRIORITY_FILTERS: { value: TaskPriority | null; label: string }[] = [
 
 // Компонент для колонки с поддержкой перетаскивания
 interface ColumnProps {
-  status: string;
+  status: TaskStatus;
   tasks: Task[];
   onEdit?: (task: Task) => void;
 }
@@ -87,20 +84,18 @@ export const Board = () => {
 
   // Группируем задачи по статусам с мемоизацией, чтобы не пересчитывать при каждом ререндере.
   // Фильтр по приоритету применяется здесь же — на уже загруженном списке, без нового запроса.
-  const tasksByStatus: Record<string, Task[]> = useMemo(() => {
-    const grouped: Record<string, Task[]> = {};
-    STATUSES.forEach(status => {
-      grouped[status] = [];
-    });
+  // Записи гарантированы для каждого TaskStatus (инициализация из TASK_STATUSES), поэтому `|| []` не нужен.
+  const tasksByStatus = useMemo<Record<TaskStatus, Task[]>>(() => {
+    const grouped = Object.fromEntries(
+      TASK_STATUSES.map(status => [status, [] as Task[]])
+    ) as Record<TaskStatus, Task[]>;
 
     if (tasks) {
       tasks.forEach(task => {
         if (priorityFilter !== null && task.priority !== priorityFilter) {
           return;
         }
-        if (grouped[task.status]) {
-          grouped[task.status].push(task);
-        }
+        grouped[task.status].push(task);
       });
     }
 
@@ -112,16 +107,15 @@ export const Board = () => {
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
 
-    if (over && active.id !== over.id) {
-      // Здесь мы обновляем статус задачи при перетаскивании в другую колонку
-      console.log('Перетаскивание завершено:', active.id, '->', over.id);
-
-      // Вызываем мутацию для обновления статуса задачи
-      updateTaskMutation.mutate({
-        id: active.id as string,
-        params: { status: over.id as 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled' }
-      });
+    // Drop в не-droppable зону или без смены колонки — ничего не делаем.
+    // isTaskStatus гарантирует, что over.id действительно TaskStatus: с кастами `as` это
+    // было невозможно проверить в рантайме, и drop мимо валидной зоны отправлял на бэкенд
+    // невалидный статус (422 + залипший оптимистичный кэш).
+    if (!over || active.id === over.id || !isTaskStatus(over.id)) {
+      return;
     }
+
+    updateTaskMutation.mutate({ id: String(active.id), params: { status: over.id } });
   };
 
   // Условные ранние выходы — строго ПОСЛЕ всех хуков
@@ -133,6 +127,14 @@ export const Board = () => {
       <h2 className="text-xl font-semibold mb-6">Канбан-доска</h2>
 
       <TaskForm />
+
+      {/* Ошибка обновления статуса (например, бэкенд недоступен): карточка уже откачена
+          оптимистичное обновление в useUpdateTask.onError */}
+      {updateTaskMutation.isError && (
+        <p className="text-red-400 text-sm mb-4">
+          Не удалось обновить статус: {updateTaskMutation.error?.message}
+        </p>
+      )}
 
       {/* Быстрые фильтры по приоритету: клиентская фильтрация уже загруженных задач */}
       <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -163,8 +165,8 @@ export const Board = () => {
         onDragEnd={handleDragEnd}
       >
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          {STATUSES.map(status => (
-            <Column key={status} status={status} tasks={tasksByStatus[status] || []} onEdit={openEditModal} />
+          {TASK_STATUSES.map(status => (
+            <Column key={status} status={status} tasks={tasksByStatus[status]} onEdit={openEditModal} />
           ))}
         </div>
       </DndContext>

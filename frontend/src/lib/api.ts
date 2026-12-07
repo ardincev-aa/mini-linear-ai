@@ -1,12 +1,22 @@
 // Допустимые приоритеты (контракт: backend/app/schemas/task.py -> TaskPriority)
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 
+// Статусы задач — единственный источник правды на фронте.
+// Зеркало контракта бэкенда: backend/app/models/task.py -> TaskStatus / backend/app/schemas/task.py.
+export const TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'done', 'canceled'] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+// Type guard для проверки неизвестного значения по набору допустимых статусов
+// (например, over.id из dnd-kit перед отправкой запроса на бэкенд).
+export const isTaskStatus = (value: unknown): value is TaskStatus =>
+  typeof value === 'string' && (TASK_STATUSES as readonly string[]).includes(value);
+
 // Типы для задачи
 export interface Task {
   id: string;
   title: string;
   description: string | null;
-  status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
+  status: TaskStatus;
   priority: TaskPriority;
   created_at: string;
 }
@@ -15,7 +25,7 @@ export interface Task {
 export interface CreateTaskParams {
   title: string;
   description?: string;
-  status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
+  status: TaskStatus;
   // Необязательно: на бэкенде дефолт 'medium', поэтому поле можно не отправлять
   priority?: TaskPriority;
 }
@@ -25,7 +35,7 @@ export interface UpdateTaskParams {
   title?: string;
   // Явный null очищает описание: репозиторий применяет model_dump(exclude_unset=True)
   description?: string | null;
-  status?: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
+  status?: TaskStatus;
   priority?: TaskPriority;
 }
 
