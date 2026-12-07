@@ -1,9 +1,9 @@
 """Data-access layer for :class:`~app.models.task.Task` entities.
 
 The repository owns all SQLAlchemy interaction for tasks. It is deliberately
-thin: it maps the Pydantic schemas onto ORM objects and commits the unit of
-work, while the API layer stays responsible for HTTP concerns (status codes,
-404s, serialization).
+thin: it maps the Pydantic schemas onto ORM objects and flushes them, while
+the ``get_db`` dependency owns commit/rollback and the API layer stays
+responsible for HTTP concerns (status codes, 404s, serialization).
 """
 
 import uuid
@@ -29,7 +29,7 @@ class TaskRepository:
             status=data.status,
         )
         self._session.add(task)
-        await self._session.commit()
+        await self._session.flush()
         await self._session.refresh(task)
         return task
 
@@ -44,7 +44,7 @@ class TaskRepository:
             for item in data
         ]
         self._session.add_all(tasks)
-        await self._session.commit()
+        await self._session.flush()
         for task in tasks:
             await self._session.refresh(task)
         return tasks
@@ -72,11 +72,11 @@ class TaskRepository:
         update_data = data.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             setattr(task, field, value)
-        await self._session.commit()
+        await self._session.flush()
         await self._session.refresh(task)
         return task
 
     async def delete(self, task: Task) -> None:
         """Remove the task from the database."""
         await self._session.delete(task)
-        await self._session.commit()
+        await self._session.flush()

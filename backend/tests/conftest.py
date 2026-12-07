@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
-from app.db.session import get_session
+from app.db.session import get_db
 from app.main import app
 
 
@@ -22,7 +22,7 @@ async def client() -> AsyncIterator[AsyncClient]:
 async def db_client() -> AsyncIterator[AsyncClient]:
     """Client backed by an isolated in-memory SQLite database.
 
-    The app's ``get_session`` dependency is overridden so every request in the
+    The app's ``get_db`` dependency is overridden so every request in the
     test runs against a fresh, per-test database — no external PostgreSQL
     required and no cross-test state leakage.
     """
@@ -36,11 +36,16 @@ async def db_client() -> AsyncIterator[AsyncClient]:
         expire_on_commit=False,
     )
 
-    async def override_get_session() -> AsyncIterator[AsyncSession]:
+    async def override_get_db() -> AsyncIterator[AsyncSession]:
         async with test_session_factory() as session:
-            yield session
+            try:
+                yield session
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
 
-    app.dependency_overrides[get_session] = override_get_session
+    app.dependency_overrides[get_db] = override_get_db
     try:
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as ac:

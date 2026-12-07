@@ -24,7 +24,17 @@ async_session_factory = async_sessionmaker(
 )
 
 
-async def get_session() -> AsyncIterator[AsyncSession]:
-    """FastAPI dependency that yields a database session."""
+async def get_db() -> AsyncIterator[AsyncSession]:
+    """FastAPI dependency that yields a database session.
+
+    This is the single unit-of-work boundary: repositories/services only
+    ``flush()``, while the final ``commit()`` — or ``rollback()`` when the
+    request fails — happens here, after the endpoint returns.
+    """
     async with async_session_factory() as session:
-        yield session
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise

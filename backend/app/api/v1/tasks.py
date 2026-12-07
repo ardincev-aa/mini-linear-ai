@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import get_session
+from app.db.session import get_db
 from app.models.task import TaskStatus
 from app.repositories.task_repository import TaskRepository
 from app.schemas.task import EpicDecomposeRequest, TaskCreate, TaskRead, TaskUpdate
@@ -27,7 +27,7 @@ def get_ai_decomposer() -> AIDecomposerService:
 )
 async def create_task(
     payload: TaskCreate,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_db),
 ) -> TaskRead:
     """Create a new task and return the persisted representation."""
     repository = TaskRepository(session)
@@ -43,7 +43,7 @@ async def create_task(
 )
 async def decompose_epic(
     payload: EpicDecomposeRequest,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_db),
     service: AIDecomposerService = Depends(get_ai_decomposer),
 ) -> list[TaskRead]:
     """Break the epic into atomic subtasks with the LLM and save them as ``todo`` tasks."""
@@ -65,7 +65,7 @@ async def decompose_epic(
 )
 async def list_tasks(
     status_filter: TaskStatus | None = Query(default=None, alias="status"),
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_db),
 ) -> list[TaskRead]:
     """Return all tasks, optionally filtered by status, newest first."""
     repository = TaskRepository(session)
@@ -80,7 +80,7 @@ async def list_tasks(
 )
 async def get_task(
     task_id: uuid.UUID,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_db),
 ) -> TaskRead:
     """Fetch a single task by its identifier."""
     repository = TaskRepository(session)
@@ -98,7 +98,7 @@ async def get_task(
 async def update_task(
     task_id: uuid.UUID,
     payload: TaskUpdate,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_db),
 ) -> TaskRead:
     """Apply a partial update to an existing task."""
     repository = TaskRepository(session)
@@ -116,7 +116,7 @@ async def update_task(
 )
 async def delete_task(
     task_id: uuid.UUID,
-    session: AsyncSession = Depends(get_session),
+    session: AsyncSession = Depends(get_db),
 ) -> None:
     """Delete a task by its identifier."""
     repository = TaskRepository(session)
