@@ -9,7 +9,7 @@ interface EditTaskModalProps {
 
 // Модалка редактирования задачи: сабмит через PATCH /api/v1/tasks/{id},
 // закрытие — «Отмена», Escape и клик по тёмному фону (кроме периода isPending).
-export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, onClose }) => {
+export const EditTaskModal = ({ task, onClose }: EditTaskModalProps) => {
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
   const [status, setStatus] = useState<Task['status']>(task.status);

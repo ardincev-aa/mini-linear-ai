@@ -2,7 +2,7 @@
 export interface Task {
   id: string;
   title: string;
-  description?: string;
+  description: string | null;
   status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
   created_at: string;
 }

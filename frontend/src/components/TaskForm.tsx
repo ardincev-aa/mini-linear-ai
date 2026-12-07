@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useCreateTask } from '../hooks/useTasks';
-import { CreateTaskParams } from '../lib/api';
+import { CreateTaskParams, Task } from '../lib/api';
 
-export const TaskForm: React.FC = () => {
+export const TaskForm = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled'>('backlog');
@@ -55,7 +55,7 @@ export const TaskForm: React.FC = () => {
         <div className="flex space-x-3">
           <select
             value={status}
-            onChange={(e) => setStatus(e.target.value as any)}
+            onChange={(e) => setStatus(e.target.value as Task['status'])}
             className="p-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="backlog">Backlog</option>

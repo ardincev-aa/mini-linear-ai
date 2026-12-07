@@ -1,4 +1,3 @@
-import React from 'react';
 import { Task } from '../lib/api';
 import { useDeleteTask } from '../hooks/useTasks';
 import { useDraggable } from '@dnd-kit/core';
@@ -8,7 +7,7 @@ interface TaskCardProps {
   onEdit?: (task: Task) => void;
 }
 
-export const TaskCard: React.FC<TaskCardProps> = ({ task, onEdit }) => {
+export const TaskCard = ({ task, onEdit }: TaskCardProps) => {
   const deleteTaskMutation = useDeleteTask();
 
   const handleDelete = async () => {

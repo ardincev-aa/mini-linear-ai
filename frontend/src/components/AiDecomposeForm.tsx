@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useDecomposeEpic } from '../hooks/useTasks';
 
-export const AiDecomposeForm: React.FC = () => {
+export const AiDecomposeForm = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
 

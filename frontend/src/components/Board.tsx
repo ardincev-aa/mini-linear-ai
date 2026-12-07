@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTasks } from '../hooks/useTasks';
 import { TaskCard } from './TaskCard';
 import { TaskForm } from './TaskForm';
@@ -26,7 +26,7 @@ interface ColumnProps {
   onEdit?: (task: Task) => void;
 }
 
-const Column: React.FC<ColumnProps> = ({ status, tasks, onEdit }) => {
+const Column = ({ status, tasks, onEdit }: ColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({
     id: status
   });
@@ -48,7 +48,7 @@ const Column: React.FC<ColumnProps> = ({ status, tasks, onEdit }) => {
   );
 };
 
-export const Board: React.FC = () => {
+export const Board = () => {
   // Все хуки вызываются строго до любых условных return (правила хуков React)
   const { data: tasks, isLoading, isError } = useTasks();
   const updateTaskMutation = useUpdateTask();
