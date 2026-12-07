@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useCreateTask } from '../hooks/useTasks';
-import { CreateTaskParams, Task } from '../lib/api';
+import { CreateTaskParams, Task, TaskPriority } from '../lib/api';
 
 export const TaskForm = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled'>('backlog');
+  // Дефолт совпадает с бэкендом (TaskBase.priority = 'medium')
+  const [priority, setPriority] = useState<TaskPriority>('medium');
   
   const createTaskMutation = useCreateTask();
 
@@ -17,7 +19,8 @@ export const TaskForm = () => {
     const newTask: CreateTaskParams = {
       title,
       description,
-      status
+      status,
+      priority
     };
     
     try {
@@ -25,6 +28,7 @@ export const TaskForm = () => {
       // Сброс формы после успешного создания
       setTitle('');
       setDescription('');
+      setPriority('medium');
     } catch (error) {
       console.error('Ошибка при создании задачи:', error);
     }
@@ -63,6 +67,18 @@ export const TaskForm = () => {
             <option value="in_progress">In Progress</option>
             <option value="done">Done</option>
             <option value="canceled">Canceled</option>
+          </select>
+          
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as TaskPriority)}
+            className="p-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            aria-label="Приоритет задачи"
+          >
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
           </select>
           
           <button

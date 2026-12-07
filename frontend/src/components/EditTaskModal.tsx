@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useUpdateTask } from '../hooks/useTasks';
-import { Task, UpdateTaskParams } from '../lib/api';
+import { Task, TaskPriority, UpdateTaskParams } from '../lib/api';
 
 interface EditTaskModalProps {
   task: Task;
@@ -13,6 +13,7 @@ export const EditTaskModal = ({ task, onClose }: EditTaskModalProps) => {
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
   const [status, setStatus] = useState<Task['status']>(task.status);
+  const [priority, setPriority] = useState<TaskPriority>(task.priority);
 
   const updateTaskMutation = useUpdateTask();
   const isPending = updateTaskMutation.isPending;
@@ -41,6 +42,7 @@ export const EditTaskModal = ({ task, onClose }: EditTaskModalProps) => {
       title,
       description: description.trim() === '' ? null : description,
       status,
+      priority,
     };
 
     try {
@@ -103,6 +105,18 @@ export const EditTaskModal = ({ task, onClose }: EditTaskModalProps) => {
           <option value="in_progress">In Progress</option>
           <option value="done">Done</option>
           <option value="canceled">Canceled</option>
+        </select>
+
+        <select
+          value={priority}
+          onChange={(event) => setPriority(event.target.value as TaskPriority)}
+          className="w-full p-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          aria-label="Приоритет задачи"
+        >
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
         </select>
 
         <div className="flex justify-end space-x-3 pt-1">
