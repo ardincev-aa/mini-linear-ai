@@ -32,10 +32,7 @@ class Subtask(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     description: str | None = None
     priority: TaskPriority = Field(
-        description=(
-            "Urgency of the subtask: one of low, medium, high, urgent. "
-            f"{_PRIORITY_RULES}"
-        )
+        description=(f"Urgency of the subtask: one of low, medium, high, urgent. {_PRIORITY_RULES}")
     )
 
 
