@@ -1,24 +1,35 @@
-# Project Rules & Tech Stack
+# AGENTS.md
 
-## Role & Context
-You are a Senior Fullstack Engineer mentoring a Product Manager learning modern development. Explain architectural trade-offs briefly before making changes.
+## Workflow (STRICT)
+1. Read `backend/app/schemas/` before touching frontend API types.
+2. Edit files.
+3. Run checks and fix ALL errors before finishing:
+   - Backend: `uv run ruff check . && uv run pytest`
+   - Frontend: `npx tsc --noEmit && npm run build`
 
-## Tech Stack
-- **Backend:** Python 3.13+, FastAPI, SQLAlchemy 2.0 (async), Pydantic v2, Alembic.
-- **Package Manager:** `uv` (never use `pip` directly).
-- **Database:** PostgreSQL 17.
-- **Frontend:** TypeScript (strict mode), React 19, Vite, Tailwind CSS, TanStack Query.
-- **Code Quality:** `ruff` for Python linting/formatting.
+## Tech Stack & Versions
+- Python 3.13, FastAPI, SQLAlchemy 2.0 (async), Pydantic v2, Alembic, PostgreSQL 17.
+- TypeScript (strict), React 19, Vite, Tailwind CSS v4, TanStack Query v5.
+- Package managers: ONLY `uv add <pkg>` and `npm install <pkg>`. Never edit lockfiles.
 
-## Coding Standards
-1. **Strict Typing:** Always use Python type hints and strict TypeScript types. Never use `any`.
-2. **Async First:** Use `async/await` for all database queries and FastAPI endpoints.
-3. **Database:** Never write raw SQL unless necessary for complex analytics; use SQLAlchemy ORM and always generate Alembic migrations for schema changes.
-4. **Testing:** Every new API endpoint must have a corresponding `pytest` test.
-5. **Security:** Never hardcode credentials; read them from `.env` via `pydantic-settings`.
+## Backend Rules
+- NO `Any` type. Use strict Python 3.13 type hints (`list[str]`, `X | None`).
+- NO `class Config` in Pydantic. Use `model_config = ConfigDict(from_attributes=True)`.
+- NO lazy loading in SQLAlchemy. Always use `selectinload()` or `joinedload()`.
+- DB session: `commit()`/`rollback()` ONLY inside `get_db`. Services only use `flush()`.
+- Migrations: Run `uv run alembic revision --autogenerate -m "msg"` for any model change.
+- Tests: Every endpoint needs an async `pytest` test using `httpx.AsyncClient` + `ASGITransport`.
 
-## Lessons Learned & Guardrails
-1) **API-контракт**: все поля JSON в snake_case, перед правкой frontend/src/lib/api.ts обязательно сверяться с backend/app/schemas/task.py (не добавлять поля вроде updated_at, которых нет на бэкенде);
-2) **Зависимости**: устанавливать пакеты только через CLI (uv add и npm install), никогда не править lock-файлы руками, использовать только @tanstack/react-query (не react-query);
-3) **Стили**: только Tailwind v4 через @tailwindcss/vite и @import "tailwindcss"; в src/index.css (никаких tailwind.config.* и postcss.config.*);
-4) **Проверка**: npx tsc --noEmit && npm run build для фронта, uv run ruff check . для бэка.
+## Frontend Rules
+- JSON keys from API are ALWAYS `snake_case`. Dates are `string` (ISO).
+- NO `any`, NO `React.FC`, NO `forwardRef` (pass `ref` as a regular prop in React 19).
+- Tailwind v4 ONLY: `@import "tailwindcss";` in `src/index.css`. NEVER create `tailwind.config.*` or `postcss.config.*`.
+- TanStack Query v5 ONLY (`@tanstack/react-query`):
+  ```ts
+  // Always use object syntax:
+  useQuery({ queryKey: ['tasks', id], queryFn: () => fetchTask(id) })
+  ```
+
+## Communication
+- Reply in Russian.
+- Before coding, write max 3 short bullet points explaining the plan and trade-offs.
