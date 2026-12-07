@@ -26,9 +26,14 @@ RUN printf '%s\n' \
         '    root /app/dist;' \
         '    index index.html;' \
         '' \
+        '    # Docker-встроенный DNS. Без resolver nginx падал бы при старте, если backend остановлен.' \
+        '    resolver 127.0.0.11 valid=10s;' \
+        '' \
         '    # Проксирование API на backend-сервис docker compose.' \
+        '    # Переменная в proxy_pass => резолвинг имени в рантайме, а не при старте nginx.' \
         '    location /api/ {' \
-        '        proxy_pass http://backend:8000;' \
+        '        set $upstream http://backend:8000;' \
+        '        proxy_pass $upstream;' \
         '        proxy_set_header Host $host;' \
         '        proxy_set_header X-Real-IP $remote_addr;' \
         '        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;' \

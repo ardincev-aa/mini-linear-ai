@@ -95,16 +95,27 @@ function buildApiErrorMessage(status: number, rawBody: string): string {
     }
   }
 
+  // Шлюзовые ошибки (nginx не смог достучаться до бэкенда): detail отсутствует, тело — HTML-заглушка.
+  if (status === 502 || status === 503 || status === 504) {
+    return `Бэкенд недоступен (HTTP ${status}). Проверьте, запущен ли backend.`;
+  }
+
   // `detail` is missing or unparseable: keep the status code and truncate the response body to 200 characters.
   const fragment = rawBody.slice(0, 200);
-  return fragment === '' ? `Request error (HTTP ${status})` : `Request error (HTTP ${status}): ${fragment}`;
+  return fragment === '' ? `Ошибка запроса (HTTP ${status})` : `Ошибка запроса (HTTP ${status}): ${fragment}`;
 }
 
 // Universal wrapper over fetch: performs a request and parses the JSON response as type T.
 // - For non-2xx responses throws ApiError with status code and a message built from FastAPI's `detail`.
 // - 204 No Content / empty body are not passed through `.json()` — returns an "empty" result instead.
 export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch {
+    // Сетевой сбой (connection refused/DNS): бэкенд недоступен и ответ с detail отсутствует.
+    throw new ApiError(0, 'Не удалось связаться с бэкендом — сервер недоступен.');
+  }
 
   // Read the body as text once so we can check it for emptiness without an extra `.json()` call on errors and 204.
   const rawBody = (await response.text()).trim();
