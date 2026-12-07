@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.task import Task, TaskStatus
-from app.schemas.task import TaskCreate, TaskUpdate
+from app.schemas.task import TaskCreate, TaskPriority, TaskUpdate
 
 
 class TaskRepository:
@@ -27,6 +27,7 @@ class TaskRepository:
             title=data.title,
             description=data.description,
             status=data.status,
+            priority=data.priority,
         )
         self._session.add(task)
         await self._session.flush()
@@ -40,6 +41,7 @@ class TaskRepository:
                 title=item.title,
                 description=item.description,
                 status=item.status,
+                priority=item.priority,
             )
             for item in data
         ]
@@ -53,11 +55,17 @@ class TaskRepository:
         """Return the task with the given primary key, or ``None``."""
         return await self._session.get(Task, task_id)
 
-    async def list(self, status: TaskStatus | None = None) -> list[Task]:
-        """Return tasks, optionally filtered by status, newest first."""
+    async def list(
+        self,
+        status: TaskStatus | None = None,
+        priority: TaskPriority | None = None,
+    ) -> list[Task]:
+        """Return tasks, optionally filtered by status and/or priority, newest first."""
         stmt = select(Task)
         if status is not None:
             stmt = stmt.where(Task.status == status)
+        if priority is not None:
+            stmt = stmt.where(Task.priority == priority)
         stmt = stmt.order_by(Task.created_at.desc())
         result = await self._session.execute(stmt)
         return list(result.scalars().all())

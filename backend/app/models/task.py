@@ -31,6 +31,13 @@ class Task(Base):
         nullable=False,
         default=TaskStatus.BACKLOG,
     )
+    # Allowed values: low / medium / high / urgent (validated by the Pydantic schemas).
+    priority: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="medium",
+        server_default="medium",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
