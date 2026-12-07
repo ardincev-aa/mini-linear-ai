@@ -8,7 +8,7 @@ from typing import cast
 import pytest
 from httpx import AsyncClient
 from openai import AsyncOpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app.api.v1.tasks import get_ai_decomposer
 from app.core.config import get_settings
@@ -69,9 +69,17 @@ def _sample_response() -> SubtasksResponse:
     """Three atomic subtasks the fake LLM would return for a kanban epic."""
     return SubtasksResponse(
         subtasks=[
-            Subtask(title="Design the DB schema", description="Draft tables and migrations"),
-            Subtask(title="Implement task CRUD API"),
-            Subtask(title="Build the board UI", description="Drag and drop columns"),
+            Subtask(
+                title="Design the DB schema",
+                description="Draft tables and migrations",
+                priority="urgent",
+            ),
+            Subtask(title="Implement task CRUD API", priority="high"),
+            Subtask(
+                title="Build the board UI",
+                description="Drag and drop columns",
+                priority="medium",
+            ),
         ]
     )
 
@@ -96,10 +104,21 @@ async def test_decompose_persists_subtasks_as_todo(db_client: AsyncClient) -> No
         "Implement task CRUD API",
         "Build the board UI",
     }
+    # The LLM-selected priorities survive the round-trip into the API response.
+    assert {task["title"]: task["priority"] for task in body} == {
+        "Design the DB schema": "urgent",
+        "Implement task CRUD API": "high",
+        "Build the board UI": "medium",
+    }
 
     # The subtasks are really in the database under the ``todo`` status.
     stored = (await db_client.get("/api/v1/tasks", params={"status": "todo"})).json()
     assert len(stored) == 3
+    assert {task["priority"] for task in stored} == {"urgent", "high", "medium"}
+
+    # ...and the persisted priorities are filterable through the API.
+    urgent_only = (await db_client.get("/api/v1/tasks", params={"priority": "urgent"})).json()
+    assert [task["title"] for task in urgent_only] == ["Design the DB schema"]
 
 
 async def test_decompose_sends_epic_content_to_llm(db_client: AsyncClient) -> None:
@@ -116,6 +135,13 @@ async def test_decompose_sends_epic_content_to_llm(db_client: AsyncClient) -> No
     user_content = completions.messages[-1]["content"]
     assert "Ship kanban board" in user_content
     assert "Build the Q4 feature" in user_content
+
+    # The system prompt asks the model for priorities and explains each level.
+    system_content = completions.messages[0]["content"]
+    assert completions.messages[0]["role"] == "system"
+    assert "priority" in system_content
+    for level in ("low", "medium", "high", "urgent"):
+        assert level in system_content
 
 
 async def test_decompose_without_description_still_works(db_client: AsyncClient) -> None:
@@ -144,3 +170,18 @@ async def test_service_raises_when_model_refuses_to_answer() -> None:
 
     with pytest.raises(ValueError, match="LLM did not return a valid decomposition"):
         await service.decompose(title="Ship kanban board", description=None)
+
+
+def test_subtask_schema_requires_priority() -> None:
+    """The Structured Outputs contract forces the model to pick one of four levels."""
+    subtask_schema = SubtasksResponse.model_json_schema()["$defs"]["Subtask"]
+    assert subtask_schema["properties"]["priority"]["enum"] == [
+        "low",
+        "medium",
+        "high",
+        "urgent",
+    ]
+    assert "priority" in subtask_schema["required"]
+
+    with pytest.raises(ValidationError):
+        Subtask(title="Design the DB schema")

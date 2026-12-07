@@ -1,9 +1,13 @@
+// Допустимые приоритеты (контракт: backend/app/schemas/task.py -> TaskPriority)
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
+
 // Типы для задачи
 export interface Task {
   id: string;
   title: string;
   description: string | null;
   status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
+  priority: TaskPriority;
   created_at: string;
 }
 
@@ -12,6 +16,8 @@ export interface CreateTaskParams {
   title: string;
   description?: string;
   status: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
+  // Необязательно: на бэкенде дефолт 'medium', поэтому поле можно не отправлять
+  priority?: TaskPriority;
 }
 
 // Параметры обновления задачи (контракт: backend/app/schemas/task.py -> TaskUpdate, все поля опциональны)
@@ -20,6 +26,7 @@ export interface UpdateTaskParams {
   // Явный null очищает описание: репозиторий применяет model_dump(exclude_unset=True)
   description?: string | null;
   status?: 'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled';
+  priority?: TaskPriority;
 }
 
 // Параметры ИИ-декомпозиции эпика (контракт: backend/app/schemas/task.py -> EpicDecomposeRequest)

@@ -49,6 +49,10 @@ const applyTaskPatch = (task: Task, params: UpdateTaskParams): Task => {
   if (params.status !== undefined) {
     updated.status = params.status;
   }
+  if (params.priority !== undefined) {
+    // Приоритет виден на карточке сразу, не дожидаясь invalidateQueries в onSettled
+    updated.priority = params.priority;
+  }
 
   return updated;
 };

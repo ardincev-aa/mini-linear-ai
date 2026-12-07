@@ -52,12 +52,22 @@ async def decompose_epic(
     session: AsyncSession = Depends(get_db),
     service: AIDecomposerService = Depends(get_ai_decomposer),
 ) -> list[TaskRead]:
-    """Break the epic into atomic subtasks with the LLM and save them as ``todo`` tasks."""
+    """Break the epic into atomic subtasks with the LLM and save them as ``todo`` tasks.
+
+    The LLM also assigns each subtask a priority (``low``/``medium``/``high``/
+    ``urgent``), which is persisted as-is; ``status`` stays ``todo`` because the
+    generated work has not been scheduled yet.
+    """
     repository = TaskRepository(session)
     subtasks = await service.decompose(title=payload.title, description=payload.description)
     created = await repository.create_many(
         [
-            TaskCreate(title=subtask.title, description=subtask.description, status=TaskStatus.TODO)
+            TaskCreate(
+                title=subtask.title,
+                description=subtask.description,
+                status=TaskStatus.TODO,
+                priority=subtask.priority,
+            )
             for subtask in subtasks
         ]
     )
