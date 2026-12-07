@@ -1,6 +1,15 @@
-import { Task } from '../lib/api';
+import { Task, TaskPriority } from '../lib/api';
 import { useDeleteTask } from '../hooks/useTasks';
 import { useDraggable } from '@dnd-kit/core';
+
+// Цвета бейджа приоритета. Record<TaskPriority, string> даёт исчерпывающую проверку:
+// если в контракте API появится новый приоритет, tsc потребует добавить цвет сюда.
+const PRIORITY_BADGE_CLASSES: Record<TaskPriority, string> = {
+  urgent: 'bg-red-900/60 text-red-300',
+  high: 'bg-amber-900/60 text-amber-300',
+  medium: 'bg-blue-900/60 text-blue-300',
+  low: 'bg-gray-600/60 text-gray-300'
+};
 
 interface TaskCardProps {
   task: Task;
@@ -54,7 +63,12 @@ export const TaskCard = ({ task, onEdit }: TaskCardProps) => {
         <p className="text-sm text-gray-300 mb-3">{task.description}</p>
       )}
       <div className="flex justify-between items-center text-xs text-gray-400">
-        <span>{task.status}</span>
+        <div className="flex items-center gap-2">
+          <span>{task.status}</span>
+          <span className={`px-2 py-0.5 rounded ${PRIORITY_BADGE_CLASSES[task.priority]}`}>
+            {task.priority}
+          </span>
+        </div>
         <span>{new Date(task.created_at).toLocaleDateString()}</span>
       </div>
     </div>

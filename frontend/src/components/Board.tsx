@@ -3,7 +3,7 @@ import { useTasks } from '../hooks/useTasks';
 import { TaskCard } from './TaskCard';
 import { TaskForm } from './TaskForm';
 import { EditTaskModal } from './EditTaskModal';
-import { Task } from '../lib/api';
+import { Task, TaskPriority } from '../lib/api';
 import {
   DndContext,
   DragEndEvent,
@@ -18,6 +18,16 @@ import { useUpdateTask } from '../hooks/useTasks';
 
 // Статусы задач (в нижнем регистре, как в бэкенде)
 const STATUSES = ['backlog', 'todo', 'in_progress', 'done', 'canceled'] as const;
+
+// Быстрые фильтры по приоритету: null — «Все» (фильтр выключен).
+// Фильтрация клиентская — по уже загруженному списку, без refetch.
+const PRIORITY_FILTERS: { value: TaskPriority | null; label: string }[] = [
+  { value: null, label: 'Все' },
+  { value: 'urgent', label: 'Urgent' },
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+];
 
 // Компонент для колонки с поддержкой перетаскивания
 interface ColumnProps {
@@ -56,6 +66,9 @@ export const Board = () => {
   // Задача, открытая в модалке редактирования; null — модалка закрыта
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
+  // Активный фильтр по приоритету; null — показываем задачи всех приоритетов
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | null>(null);
+
   const openEditModal = (task: Task) => {
     setEditingTask(task);
   };
@@ -72,7 +85,8 @@ export const Board = () => {
     useSensor(KeyboardSensor)
   );
 
-  // Группируем задачи по статусам с мемоизацией, чтобы не пересчитывать при каждом ререндере
+  // Группируем задачи по статусам с мемоизацией, чтобы не пересчитывать при каждом ререндере.
+  // Фильтр по приоритету применяется здесь же — на уже загруженном списке, без нового запроса.
   const tasksByStatus: Record<string, Task[]> = useMemo(() => {
     const grouped: Record<string, Task[]> = {};
     STATUSES.forEach(status => {
@@ -81,6 +95,9 @@ export const Board = () => {
 
     if (tasks) {
       tasks.forEach(task => {
+        if (priorityFilter !== null && task.priority !== priorityFilter) {
+          return;
+        }
         if (grouped[task.status]) {
           grouped[task.status].push(task);
         }
@@ -88,7 +105,7 @@ export const Board = () => {
     }
 
     return grouped;
-  }, [tasks]);
+  }, [tasks, priorityFilter]);
 
   // Обработчик перетаскивания между колонками (не хук — может быть объявлен где угодно,
   // но держим его до условных выходов для единообразия)
@@ -116,6 +133,29 @@ export const Board = () => {
       <h2 className="text-xl font-semibold mb-6">Канбан-доска</h2>
 
       <TaskForm />
+
+      {/* Быстрые фильтры по приоритету: клиентская фильтрация уже загруженных задач */}
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <span className="text-sm text-gray-400 mr-1">Приоритет:</span>
+        {PRIORITY_FILTERS.map(({ value, label }) => {
+          const isActive = priorityFilter === value;
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setPriorityFilter(value)}
+              aria-pressed={isActive}
+              className={`px-3 py-1 text-sm rounded border transition-colors duration-200 ${
+                isActive
+                  ? 'bg-blue-600 border-blue-500 text-white'
+                  : 'bg-gray-800 border-gray-600 text-gray-300 hover:bg-gray-700'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
 
       <DndContext
         sensors={sensors}
