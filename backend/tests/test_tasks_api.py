@@ -32,6 +32,24 @@ async def test_create_task_defaults(db_client: AsyncClient) -> None:
     body = response.json()
     assert body["description"] is None
     assert body["status"] == "backlog"
+    # The backend default kicks in when the client omits the priority.
+    assert body["priority"] == "medium"
+
+
+async def test_create_task_with_explicit_priority(db_client: AsyncClient) -> None:
+    response = await db_client.post("/api/v1/tasks", json=_create_payload(priority="urgent"))
+    assert response.status_code == 201
+    body = response.json()
+    assert body["priority"] == "urgent"
+    # Round-trip through the API to make sure the value was persisted.
+    fetched = await db_client.get(f"/api/v1/tasks/{body['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json()["priority"] == "urgent"
+
+
+async def test_create_task_rejects_invalid_priority(db_client: AsyncClient) -> None:
+    response = await db_client.post("/api/v1/tasks", json=_create_payload(priority="critical"))
+    assert response.status_code == 422
 
 
 async def test_create_task_rejects_empty_title(db_client: AsyncClient) -> None:
@@ -70,6 +88,45 @@ async def test_list_tasks_invalid_status_rejected(db_client: AsyncClient) -> Non
     assert response.status_code == 422
 
 
+async def test_list_tasks_filter_by_priority(db_client: AsyncClient) -> None:
+    await db_client.post("/api/v1/tasks", json=_create_payload(title="Low", priority="low"))
+    await db_client.post("/api/v1/tasks", json=_create_payload(title="High", priority="high"))
+    await db_client.post("/api/v1/tasks", json=_create_payload(title="High 2", priority="high"))
+    response = await db_client.get("/api/v1/tasks", params={"priority": "high"})
+    assert response.status_code == 200
+    body = response.json()
+    assert {task["title"] for task in body} == {"High", "High 2"}
+    assert all(task["priority"] == "high" for task in body)
+
+
+async def test_list_tasks_filter_by_status_and_priority(db_client: AsyncClient) -> None:
+    await db_client.post(
+        "/api/v1/tasks",
+        json=_create_payload(title="A", status="todo", priority="high"),
+    )
+    await db_client.post(
+        "/api/v1/tasks",
+        json=_create_payload(title="B", status="done", priority="high"),
+    )
+    await db_client.post(
+        "/api/v1/tasks",
+        json=_create_payload(title="C", status="todo", priority="low"),
+    )
+    response = await db_client.get(
+        "/api/v1/tasks",
+        params={"status": "todo", "priority": "high"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body) == 1
+    assert body[0]["title"] == "A"
+
+
+async def test_list_tasks_invalid_priority_rejected(db_client: AsyncClient) -> None:
+    response = await db_client.get("/api/v1/tasks", params={"priority": "critical"})
+    assert response.status_code == 422
+
+
 async def test_get_task_by_id(db_client: AsyncClient) -> None:
     created = (await db_client.post("/api/v1/tasks", json=_create_payload())).json()
     response = await db_client.get(f"/api/v1/tasks/{created['id']}")
@@ -100,6 +157,34 @@ async def test_update_task_partial(db_client: AsyncClient) -> None:
     # Untouched fields are preserved.
     assert body["title"] == "Write the plan"
     assert body["description"] == "Q4 planning"
+
+
+async def test_update_task_priority_only(db_client: AsyncClient) -> None:
+    created = (await db_client.post("/api/v1/tasks", json=_create_payload())).json()
+    assert created["priority"] == "medium"
+    response = await db_client.patch(
+        f"/api/v1/tasks/{created['id']}",
+        json={"priority": "high"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["priority"] == "high"
+    # Only the priority changed.
+    assert body["title"] == "Write the plan"
+    assert body["description"] == "Q4 planning"
+    assert body["status"] == "backlog"
+
+
+async def test_update_task_rejects_invalid_priority(db_client: AsyncClient) -> None:
+    created = (await db_client.post("/api/v1/tasks", json=_create_payload())).json()
+    response = await db_client.patch(
+        f"/api/v1/tasks/{created['id']}",
+        json={"priority": "critical"},
+    )
+    assert response.status_code == 422
+    # The stored task is untouched after the rejected request.
+    fetched = await db_client.get(f"/api/v1/tasks/{created['id']}")
+    assert fetched.json()["priority"] == "medium"
 
 
 async def test_update_task_clears_description(db_client: AsyncClient) -> None:

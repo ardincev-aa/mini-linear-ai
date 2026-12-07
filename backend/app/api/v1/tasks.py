@@ -8,7 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.models.task import TaskStatus
 from app.repositories.task_repository import TaskRepository
-from app.schemas.task import EpicDecomposeRequest, TaskCreate, TaskRead, TaskUpdate
+from app.schemas.task import (
+    EpicDecomposeRequest,
+    TaskCreate,
+    TaskPriority,
+    TaskRead,
+    TaskUpdate,
+)
 from app.services.ai_decomposer import AIDecomposerService
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -65,11 +71,17 @@ async def decompose_epic(
 )
 async def list_tasks(
     status_filter: TaskStatus | None = Query(default=None, alias="status"),
+    priority_filter: TaskPriority | None = Query(default=None, alias="priority"),
     session: AsyncSession = Depends(get_db),
 ) -> list[TaskRead]:
-    """Return all tasks, optionally filtered by status, newest first."""
+    """Return all tasks, optionally filtered by status and/or priority, newest first.
+
+    Both filters are plain query parameters (``?status=``, ``?priority=``); the
+    ``TaskStatus``/``TaskPriority`` types make FastAPI reject unknown values
+    with a 422 before the request reaches the repository.
+    """
     repository = TaskRepository(session)
-    tasks = await repository.list(status=status_filter)
+    tasks = await repository.list(status=status_filter, priority=priority_filter)
     return [TaskRead.model_validate(task) for task in tasks]
 
 
