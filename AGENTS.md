@@ -8,12 +8,12 @@
    - Frontend: `npx tsc --noEmit && npm run build`
 
 ## Tech Stack & Versions
-- Python 3.13, FastAPI, SQLAlchemy 2.0 (async), Pydantic v2, Alembic, PostgreSQL 17.
+- Python 3.14, FastAPI, SQLAlchemy 2.0 (async), Pydantic v2, Alembic, PostgreSQL 17.
 - TypeScript (strict), React 19, Vite, Tailwind CSS v4, TanStack Query v5.
 - Package managers: ONLY `uv add <pkg>` and `npm install <pkg>`. Never edit lockfiles.
 
 ## Backend Rules
-- NO `Any` type. Use strict Python 3.13 type hints (`list[str]`, `X | None`).
+- NO `Any` type. Use strict Python 3.14 type hints (`list[str]`, `X | None`).
 - NO `class Config` in Pydantic. Use `model_config = ConfigDict(from_attributes=True)`.
 - NO lazy loading in SQLAlchemy. Always use `selectinload()` or `joinedload()`.
 - DB session: `commit()`/`rollback()` ONLY inside `get_db`. Services only use `flush()`.
