@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useUpdateTask } from '../hooks/useTasks';
-import { Task, TaskPriority, UpdateTaskParams } from '../lib/api';
+import { TASK_STATUSES, Task, TaskPriority, TaskStatus, UpdateTaskParams } from '../lib/api';
+
+// Подписи статусов для селекта: <option> собираются из TASK_STATUSES (единственный источник правды),
+// Record<TaskStatus, string> гарантирует полноту списка подписей.
+const STATUS_LABELS: Record<TaskStatus, string> = {
+  backlog: 'Backlog',
+  todo: 'Todo',
+  in_progress: 'In Progress',
+  done: 'Done',
+  canceled: 'Canceled',
+};
 
 interface EditTaskModalProps {
   task: Task;
@@ -12,7 +22,7 @@ interface EditTaskModalProps {
 export const EditTaskModal = ({ task, onClose }: EditTaskModalProps) => {
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
-  const [status, setStatus] = useState<Task['status']>(task.status);
+  const [status, setStatus] = useState<TaskStatus>(task.status);
   const [priority, setPriority] = useState<TaskPriority>(task.priority);
 
   const updateTaskMutation = useUpdateTask();
@@ -97,14 +107,14 @@ export const EditTaskModal = ({ task, onClose }: EditTaskModalProps) => {
 
         <select
           value={status}
-          onChange={(event) => setStatus(event.target.value as Task['status'])}
+          onChange={(event) => setStatus(event.target.value as TaskStatus)}
           className="w-full p-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-          <option value="backlog">Backlog</option>
-          <option value="todo">Todo</option>
-          <option value="in_progress">In Progress</option>
-          <option value="done">Done</option>
-          <option value="canceled">Canceled</option>
+          {TASK_STATUSES.map((value) => (
+            <option key={value} value={value}>
+              {STATUS_LABELS[value]}
+            </option>
+          ))}
         </select>
 
         <select

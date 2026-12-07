@@ -1,11 +1,22 @@
 import React, { useState } from 'react';
 import { useCreateTask } from '../hooks/useTasks';
-import { CreateTaskParams, Task, TaskPriority } from '../lib/api';
+import { CreateTaskParams, TaskPriority, TaskStatus, TASK_STATUSES } from '../lib/api';
+
+// Подписи статусов для селекта. Значения <option> собираются из TASK_STATUSES (единственный
+// источник правды на фронте), а тип Record<TaskStatus, string> гарантирует полноту: при появлении
+// нового статуса tsc потребует добавить его подпись здесь же.
+const STATUS_LABELS: Record<TaskStatus, string> = {
+  backlog: 'Backlog',
+  todo: 'Todo',
+  in_progress: 'In Progress',
+  done: 'Done',
+  canceled: 'Canceled',
+};
 
 export const TaskForm = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [status, setStatus] = useState<'backlog' | 'todo' | 'in_progress' | 'done' | 'canceled'>('backlog');
+  const [status, setStatus] = useState<TaskStatus>('backlog');
   // Дефолт совпадает с бэкендом (TaskBase.priority = 'medium')
   const [priority, setPriority] = useState<TaskPriority>('medium');
   
@@ -59,14 +70,14 @@ export const TaskForm = () => {
         <div className="flex space-x-3">
           <select
             value={status}
-            onChange={(e) => setStatus(e.target.value as Task['status'])}
+            onChange={(e) => setStatus(e.target.value as TaskStatus)}
             className="p-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            <option value="backlog">Backlog</option>
-            <option value="todo">Todo</option>
-            <option value="in_progress">In Progress</option>
-            <option value="done">Done</option>
-            <option value="canceled">Canceled</option>
+            {TASK_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {STATUS_LABELS[value]}
+              </option>
+            ))}
           </select>
           
           <select
