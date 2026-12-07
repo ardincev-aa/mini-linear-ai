@@ -131,75 +131,47 @@ class TaskAPIClient {
 
   // Получить все задачи
   async getTasks(): Promise<Task[]> {
-    const response = await fetch(`${this.baseUrl}/api/v1/tasks`);
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    return response.json();
+    return fetchJson<Task[]>(`${this.baseUrl}/api/v1/tasks`);
   }
 
   // Создать новую задачу
   async createTask(params: CreateTaskParams): Promise<Task> {
-    const response = await fetch(`${this.baseUrl}/api/v1/tasks`, {
+    return fetchJson<Task>(`${this.baseUrl}/api/v1/tasks`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(params),
     });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    return response.json();
   }
 
   // Обновить задачу
   async updateTask(id: string, params: UpdateTaskParams): Promise<Task> {
-    const response = await fetch(`${this.baseUrl}/api/v1/tasks/${id}`, {
+    return fetchJson<Task>(`${this.baseUrl}/api/v1/tasks/${id}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(params),
     });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    return response.json();
   }
 
   // Декомпозировать эпик на подзадачи с помощью ИИ (POST /api/v1/tasks/decompose)
   async decomposeEpic(params: DecomposeEpicParams): Promise<Task[]> {
-    const response = await fetch(`${this.baseUrl}/api/v1/tasks/decompose`, {
+    return fetchJson<Task[]>(`${this.baseUrl}/api/v1/tasks/decompose`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(params),
     });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return response.json();
   }
 
-  // Удалить задачу
+  // Удалить задачу (204 No Content — тело пустое, fetchJson вернёт undefined)
   async deleteTask(id: string): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/api/v1/tasks/${id}`, {
+    return fetchJson<void>(`${this.baseUrl}/api/v1/tasks/${id}`, {
       method: 'DELETE',
     });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
   }
 }
 
